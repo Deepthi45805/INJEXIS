@@ -1,18 +1,19 @@
 
 import os
 import streamlit as st
+
 from dashboard.dashboard import display_dashboard
+
 from voice.voice_assistant import (
     process_voice_question,
     generate_voice_response
 )
+
 from database.db import (
     initialize_database,
     save_invoice_scan,
     get_scan_history
 )
-initialize_database()
-
 
 from parser_service.invoice_parser import extract_invoice_text
 
@@ -28,12 +29,18 @@ from vendor.vendor_verification import (
 from services.gemini_service import generate_invoice_analysis
 
 
+# Page Configuration
 st.set_page_config(
     page_title="INJEXIS",
     page_icon="🛡️",
     layout="wide"
 )
 
+# Initialize Database
+initialize_database()
+
+
+# Main Dashboard
 st.title("🛡️ INJEXIS")
 st.subheader("AI-Powered Invoice Security Assistant")
 
@@ -42,6 +49,7 @@ st.write(
 )
 
 
+# Gemini API Key
 def get_api_key():
     try:
         return st.secrets["GEMINI_API_KEY"]
@@ -49,6 +57,7 @@ def get_api_key():
         return os.getenv("GEMINI_API_KEY")
 
 
+# Invoice Upload
 uploaded_file = st.file_uploader(
     "Upload Invoice",
     type=["pdf", "txt"]
@@ -70,57 +79,34 @@ if uploaded_file:
 
         else:
 
-            # Security analysis
-            prompt_result = check_invoice_safety(
-                invoice_text
-            )
+            # Security Analysis
+            prompt_result = check_invoice_safety(invoice_text)
 
             suspicious_findings = detect_suspicious_content(
                 invoice_text
             )
 
-            # Risk calculation
+            # Risk Calculation
             risk = calculate_risk_score(
                 prompt_result["threats"],
                 suspicious_findings
             )
 
-            # Vendor verification
-            vendor_details = extract_vendor_details(
-                invoice_text
+            # Vendor Verification
+            vendor_details = extract_vendor_details(invoice_text)
+
+            vendor_result = verify_vendor(vendor_details)
+
+            # Save Scan Information
+            save_invoice_scan(
+                filename=uploaded_file.name,
+                vendor_name=vendor_details["vendor_name"],
+                risk_score=risk["score"],
+                risk_level=risk["level"],
+                vendor_status=vendor_result["status"]
             )
 
-            vendor_result = verify_vendor(
-                vendor_details 
-            ) 
-            
-# Save scan information in database
-
-save_invoice_scan(
-    filename=uploaded_file.name,
-    vendor_name=vendor_details["vendor_name"],
-    risk_score=risk["score"],
-    risk_level=risk["level"],
-    vendor_status=vendor_result["status"]
-)
-
-
-## 10.7 Add scan history to your dashboard
-
-At the very bottom of `app.py`, after your voice assistant section, paste:
-
-<CodeBlock language="python" editable>
-
-# INJEXIS Dashboard
-
-st.divider()
-
-history = get_scan_history()
-
-display_dashboard(history) 
-
-
-            # Display results
+            # Display Results
             st.header("Security Results")
 
             st.metric(
@@ -130,6 +116,7 @@ display_dashboard(history)
 
             st.write("Risk Level:", risk["level"])
 
+            # Vendor Verification
             st.header("Vendor Verification")
 
             st.json(vendor_details)
@@ -142,6 +129,7 @@ display_dashboard(history)
             for issue in vendor_result["issues"]:
                 st.warning(issue)
 
+            # Threat Detection
             st.header("Threat Detection")
 
             if prompt_result["threats"]:
@@ -153,9 +141,11 @@ display_dashboard(history)
                 st.write(suspicious_findings)
 
             if not prompt_result["threats"] and not suspicious_findings:
-                st.success("No suspicious patterns detected by current rules.")
+                st.success(
+                    "No suspicious patterns detected by current rules."
+                )
 
-            # Gemini AI analysis
+            # Gemini AI Analysis
             st.header("🤖 Gemini AI Analysis")
 
             api_key = get_api_key()
@@ -180,6 +170,7 @@ display_dashboard(history)
                     "Configure GEMINI_API_KEY in Streamlit Secrets."
                 )
 
+            # Extracted Invoice
             st.header("Extracted Invoice")
 
             st.text_area(
@@ -188,8 +179,8 @@ display_dashboard(history)
                 height=250
             )
 
-# Voice Assistant Section
 
+# Voice Assistant Section
 st.divider()
 
 st.header("🎤 INJEXIS Voice Assistant")
@@ -230,9 +221,7 @@ if audio_input:
 
                 with st.spinner("Generating voice response..."):
 
-                    audio_response = generate_voice_response(
-                        answer
-                    )
+                    audio_response = generate_voice_response(answer)
 
                 if audio_response:
                     st.audio(
@@ -240,4 +229,16 @@ if audio_input:
                         format="audio/mp3"
                     )
                 else:
-                    st.warning("Voice playback could not be generated.")
+                    st.warning(
+                        "Voice playback could not be generated."
+                    )
+
+
+# INJEXIS Dashboard and Scan History
+st.divider()
+
+st.header("📊 INJEXIS Dashboard")
+
+history = get_scan_history()
+
+display_dashboard(history)
