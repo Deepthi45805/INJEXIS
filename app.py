@@ -4,14 +4,14 @@ from database.db import (
     save_invoice_scan,
     get_scan_history
 )
-
-import os
-import streamlit as st
-initialize_database()
 from voice.voice_assistant import (
     process_voice_question,
     generate_voice_response
 )
+import os
+import streamlit as st
+initialize_database()
+
 
 from parser_service.invoice_parser import extract_invoice_text
 
@@ -90,8 +90,60 @@ if uploaded_file:
             )
 
             vendor_result = verify_vendor(
-                vendor_details
-            )
+                vendor_details 
+            ) 
+            
+# Save scan information in database
+
+save_invoice_scan(
+    filename=uploaded_file.name,
+    vendor_name=vendor_details["vendor_name"],
+    risk_score=risk["score"],
+    risk_level=risk["level"],
+    vendor_status=vendor_result["status"]
+)
+```
+
+## 10.7 Add scan history to your dashboard
+
+At the very bottom of `app.py`, after your voice assistant section, paste:
+
+<CodeBlock language="python" editable>
+# Invoice Scan History
+
+st.divider()
+
+st.header("📊 Invoice Scan History")
+
+history = get_scan_history()
+
+if history:
+
+    import pandas as pd
+
+    columns = [
+        "ID",
+        "Filename",
+        "Vendor",
+        "Risk Score",
+        "Risk Level",
+        "Vendor Status",
+        "Scan Date"
+    ]
+
+    history_df = pd.DataFrame(
+        history,
+        columns=columns
+    )
+
+    st.dataframe(
+        history_df,
+        use_container_width=True
+    )
+
+else:
+    st.info("No invoice scans available yet.")
+
 
             # Display results
             st.header("Security Results")
