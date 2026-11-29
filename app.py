@@ -237,7 +237,7 @@ if audio_input:
 # INJEXIS Dashboard and Scan History
 st.divider()
 
-st.header("📊 INJEXIS Dashboard")
+
 
 history = get_scan_history()
 
