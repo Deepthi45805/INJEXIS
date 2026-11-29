@@ -103,7 +103,7 @@ save_invoice_scan(
     risk_level=risk["level"],
     vendor_status=vendor_result["status"]
 )
-```
+
 
 ## 10.7 Add scan history to your dashboard
 
