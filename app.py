@@ -2,6 +2,11 @@
 import os
 import streamlit as st
 
+from voice.voice_assistant import (
+    process_voice_question,
+    generate_voice_response
+)
+
 from parser_service.invoice_parser import extract_invoice_text
 
 from security.prompt_guard import check_invoice_safety
@@ -149,3 +154,57 @@ if uploaded_file:
                 invoice_text,
                 height=250
             )
+
+# Voice Assistant Section
+
+st.divider()
+
+st.header("🎤 INJEXIS Voice Assistant")
+
+st.write(
+    "Ask questions about invoice security using your voice."
+)
+
+audio_input = st.audio_input(
+    "Record your question"
+)
+
+if audio_input:
+
+    st.audio(audio_input)
+
+    if st.button("Ask INJEXIS"):
+
+        api_key = get_api_key()
+
+        if not api_key:
+            st.error("Please configure your Gemini API key.")
+
+        else:
+
+            with st.spinner("Listening to your question..."):
+
+                answer = process_voice_question(
+                    api_key,
+                    audio_input.getvalue()
+                )
+
+            st.subheader("INJEXIS Response")
+
+            st.write(answer)
+
+            if not answer.startswith("Voice processing failed:"):
+
+                with st.spinner("Generating voice response..."):
+
+                    audio_response = generate_voice_response(
+                        answer
+                    )
+
+                if audio_response:
+                    st.audio(
+                        audio_response,
+                        format="audio/mp3"
+                    )
+                else:
+                    st.warning("Voice playback could not be generated.")
