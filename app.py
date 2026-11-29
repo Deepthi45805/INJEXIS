@@ -1,17 +1,16 @@
 
+import os
+import streamlit as st
 from dashboard.dashboard import display_dashboard
-
+from voice.voice_assistant import (
+    process_voice_question,
+    generate_voice_response
+)
 from database.db import (
     initialize_database,
     save_invoice_scan,
     get_scan_history
 )
-from voice.voice_assistant import (
-    process_voice_question,
-    generate_voice_response
-)
-import os
-import streamlit as st
 initialize_database()
 
 
