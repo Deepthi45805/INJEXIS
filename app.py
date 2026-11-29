@@ -1,5 +1,6 @@
 
 import streamlit as st
+from parser_service.invoice_parser import extract_invoice_text
 
 st.set_page_config(
     page_title="INJEXIS",
@@ -11,18 +12,26 @@ st.title("🛡️ INJEXIS")
 st.subheader("AI-Powered Invoice Security Assistant")
 
 st.write(
-    "Protect your business by identifying "
-    "suspicious invoices and potential security threats."
+    "Upload your invoice to extract and inspect its contents."
 )
 
 uploaded_file = st.file_uploader(
-    "Upload your invoice",
+    "Upload Invoice",
     type=["pdf", "txt"]
 )
 
 if uploaded_file:
-    st.success("Invoice uploaded successfully!")
-    st.write("Filename:", uploaded_file.name)
 
-    if st.button("Scan Invoice"):
-        st.info("Invoice scanning module will be connected next.")
+    st.success("Invoice uploaded successfully!")
+
+    if st.button("Extract Invoice Text"):
+
+        extracted_text = extract_invoice_text(uploaded_file)
+
+        st.subheader("Extracted Invoice Content")
+
+        st.text_area(
+            "Invoice Text",
+            extracted_text,
+            height=300
+        )
