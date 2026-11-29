@@ -1,7 +1,13 @@
 
+from database.db import (
+    initialize_database,
+    save_invoice_scan,
+    get_scan_history
+)
+
 import os
 import streamlit as st
-
+initialize_database()
 from voice.voice_assistant import (
     process_voice_question,
     generate_voice_response
