@@ -1,4 +1,5 @@
 
+import os
 import streamlit as st
 
 from parser_service.invoice_parser import extract_invoice_text
@@ -12,6 +13,9 @@ from vendor.vendor_verification import (
     verify_vendor
 )
 
+from services.gemini_service import generate_invoice_analysis
+
+
 st.set_page_config(
     page_title="INJEXIS",
     page_icon="🛡️",
@@ -21,12 +25,23 @@ st.set_page_config(
 st.title("🛡️ INJEXIS")
 st.subheader("AI-Powered Invoice Security Assistant")
 
-st.write("Upload and inspect your business invoices.")
+st.write(
+    "Protect your business with AI-powered invoice security."
+)
+
+
+def get_api_key():
+    try:
+        return st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        return os.getenv("GEMINI_API_KEY")
+
 
 uploaded_file = st.file_uploader(
     "Upload Invoice",
     type=["pdf", "txt"]
 )
+
 
 if uploaded_file:
 
@@ -34,22 +49,31 @@ if uploaded_file:
 
         invoice_text = extract_invoice_text(uploaded_file)
 
-        if invoice_text.startswith("Error reading PDF:") or invoice_text == "No readable text found in PDF.":
+        if (
+            invoice_text.startswith("Error reading PDF:")
+            or invoice_text == "No readable text found in PDF."
+            or invoice_text.startswith("Unsupported")
+        ):
             st.error(invoice_text)
 
         else:
 
-            prompt_result = check_invoice_safety(invoice_text)
+            # Security analysis
+            prompt_result = check_invoice_safety(
+                invoice_text
+            )
 
             suspicious_findings = detect_suspicious_content(
                 invoice_text
             )
 
+            # Risk calculation
             risk = calculate_risk_score(
                 prompt_result["threats"],
                 suspicious_findings
             )
 
+            # Vendor verification
             vendor_details = extract_vendor_details(
                 invoice_text
             )
@@ -58,24 +82,27 @@ if uploaded_file:
                 vendor_details
             )
 
-            st.header("Security Scan Results")
+            # Display results
+            st.header("Security Results")
 
-            st.metric("Risk Score", f'{risk["score"]}/100')
+            st.metric(
+                "Risk Score",
+                f'{risk["score"]}/100'
+            )
+
             st.write("Risk Level:", risk["level"])
 
             st.header("Vendor Verification")
 
-            st.write("Vendor Details")
-
             st.json(vendor_details)
 
-            st.write("Verification Status:", vendor_result["status"])
+            st.write(
+                "Status:",
+                vendor_result["status"]
+            )
 
-            if vendor_result["issues"]:
-                for issue in vendor_result["issues"]:
-                    st.warning(issue)
-            else:
-                st.success("Basic vendor checks passed.")
+            for issue in vendor_result["issues"]:
+                st.warning(issue)
 
             st.header("Threat Detection")
 
@@ -90,7 +117,32 @@ if uploaded_file:
             if not prompt_result["threats"] and not suspicious_findings:
                 st.success("No suspicious patterns detected by current rules.")
 
-            st.header("Extracted Invoice Text")
+            # Gemini AI analysis
+            st.header("🤖 Gemini AI Analysis")
+
+            api_key = get_api_key()
+
+            if api_key:
+
+                with st.spinner("Gemini is analyzing your invoice..."):
+
+                    ai_result = generate_invoice_analysis(
+                        api_key=api_key,
+                        invoice_text=invoice_text,
+                        prompt_threats=prompt_result["threats"],
+                        suspicious_findings=suspicious_findings,
+                        vendor_details=vendor_details
+                    )
+
+                st.markdown(ai_result)
+
+            else:
+                st.warning(
+                    "Gemini API key not configured. "
+                    "Configure GEMINI_API_KEY in Streamlit Secrets."
+                )
+
+            st.header("Extracted Invoice")
 
             st.text_area(
                 "Invoice Content",
