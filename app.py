@@ -180,7 +180,9 @@ if uploaded_file:
             )
 
 
-# Voice Assistant Section
+
+# INJEXIS Voice Assistant
+
 st.divider()
 
 st.header("🎤 INJEXIS Voice Assistant")
@@ -189,13 +191,9 @@ st.write(
     "Ask questions about invoice security using your voice."
 )
 
-audio_input = st.audio_input(
-    "Record your question"
-)
+audio_input = st.audio_input("Record your question")
 
 if audio_input:
-
-    st.audio(audio_input)
 
     if st.button("Ask INJEXIS"):
 
@@ -206,7 +204,7 @@ if audio_input:
 
         else:
 
-            with st.spinner("Listening to your question..."):
+            with st.spinner("Processing your question..."):
 
                 answer = process_voice_question(
                     api_key,
@@ -217,21 +215,6 @@ if audio_input:
 
             st.write(answer)
 
-            if not answer.startswith("Voice processing failed:"):
-
-                with st.spinner("Generating voice response..."):
-
-                    audio_response = generate_voice_response(answer)
-
-                if audio_response:
-                    st.audio(
-                        audio_response,
-                        format="audio/mp3"
-                    )
-                else:
-                    st.warning(
-                        "Voice playback could not be generated."
-                    )
 
 
 # INJEXIS Dashboard and Scan History
