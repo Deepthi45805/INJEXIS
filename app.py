@@ -1,4 +1,6 @@
 
+from dashboard.dashboard import display_dashboard
+
 from database.db import (
     initialize_database,
     save_invoice_scan,
@@ -109,40 +111,14 @@ save_invoice_scan(
 At the very bottom of `app.py`, after your voice assistant section, paste:
 
 <CodeBlock language="python" editable>
-# Invoice Scan History
+
+# INJEXIS Dashboard
 
 st.divider()
 
-st.header("📊 Invoice Scan History")
-
 history = get_scan_history()
 
-if history:
-
-    import pandas as pd
-
-    columns = [
-        "ID",
-        "Filename",
-        "Vendor",
-        "Risk Score",
-        "Risk Level",
-        "Vendor Status",
-        "Scan Date"
-    ]
-
-    history_df = pd.DataFrame(
-        history,
-        columns=columns
-    )
-
-    st.dataframe(
-        history_df,
-        use_container_width=True
-    )
-
-else:
-    st.info("No invoice scans available yet.")
+display_dashboard(history) 
 
 
             # Display results
